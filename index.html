@@ -11,13 +11,18 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230a1220'/%3E%3Crect x='20' y='25' width='60' height='50' rx='6' fill='none' stroke='%23c9a227' stroke-width='4'/%3E%3Ccircle cx='35' cy='45' r='7' fill='%23c9a227'/%3E%3Cpath d='M50 40h25M50 50h25M25 65h50' stroke='%23c9a227' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 
 <!-- Librerías externas -->
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.0/umd/index.min.js"></script>
+<script src="vendor/libs/jsQR.js"></script>
+<script src="vendor/libs/zxing-library.min.js"></script>
 <!-- v46: Tesseract.js 7 (más rápido y sin la pérdida de memoria de la v5). Si no carga, domicilio-ocr.js vuelve a la 5.1.1 -->
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
+<script src="vendor/libs/tesseract.min.js"></script>
 <!-- v46: lector de códigos ZXing-C++ (WebAssembly). Registra BarcodeDetector solo si el navegador no trae uno propio;
      scanner.js y qr-dni-nuevo.js lo usan también si el propio no lee PDF417 / QR. Si no carga, siguen ZXing-js y jsQR. -->
-<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/index.min.js"></script>
+<script src="vendor/libs/barcode-detector.js"></script>
+<script>
+/* v58: el lector ZXing-C++ (.wasm) viene con la app, no se baja de internet */
+window.ZXING_LOCAL = { locateFile: function (f, pref) { return /\.wasm$/.test(f) ? new URL('vendor/zxing/' + f, location.href).href : pref + f; } };
+try { BarcodeDetectionAPI.setZXingModuleOverrides(window.ZXING_LOCAL); } catch (e) { /* queda el CDN */ }
+</script>
 <!-- (Supabase no se carga: la sincronización está desactivada. Si se configura, volver a agregar supabase-js) -->
 
 <link rel="stylesheet" href="css/styles.css">

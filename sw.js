@@ -1,14 +1,11 @@
 // Service worker - Escáner de Documentos
 // Subilo al repo con el nombre sw.js. Subí el número de CACHE_NAME en cada cambio grande.
-const CACHE_NAME = 'escaner-dni-v57';
+const CACHE_NAME = 'escaner-dni-v58';
 const ASSETS = [
   './', './index.html', './manifest.json', './css/styles.css', './icons/icon-192.png', './icons/icon-512.png',
   './tessdata/ocrb_int.traineddata', './js/version.js', './js/validators.js', './js/parsers-mundo.js', './js/parser.js', './js/parser-dni-nuevo.js',
   './js/decodificador.js', './js/decodificador-worker.js', './js/scanner.js', './js/domicilio-ocr.js', './js/qr-dni-nuevo.js', './js/frente-dni.js', './js/historial-fotos.js', './js/encuadre.js', './js/nube.js', './js/visor-foto.js', './js/sin-internet.js', './js/main.js',
-  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
-  'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.0/umd/index.min.js',
-  'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js',
-  'https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/index.min.js'
+  './vendor/libs/jsQR.js', './vendor/libs/zxing-library.min.js', './vendor/libs/tesseract.min.js', './vendor/libs/barcode-detector.js', './vendor/zxing/zxing_reader.wasm'
 ];
 
 self.addEventListener('install', (event) => {
@@ -17,6 +14,8 @@ self.addEventListener('install', (event) => {
       // allSettled: si un archivo falla, igual se guardan los demás
       .then((cache) => Promise.allSettled(ASSETS.map((u) => cache.add(u))))
       .then(() => self.skipWaiting())
+      // v58: los motores del OCR viajan dentro de la app (./vendor/): se guardan solos al instalar, sin que nadie toque nada
+      .then(() => precargarMotores().catch(() => {}))
   );
 });
 
@@ -42,20 +41,42 @@ function urlVendor(url) {
   const base = new URL('./', self.location.href).href;
   if (!url.startsWith(base + 'vendor/')) return null;
   const resto = url.slice(base.length).split('?')[0];
-  for (const [local, cdn] of VENDOR) if (resto.startsWith(local)) return cdn + resto.slice(local.length);
+  for (const [local, cdn] of VENDOR) if (resto.startsWith(local)) return { cdn: cdn + resto.slice(local.length), local: base + resto };
   return null;
 }
-async function servirVendor(request, cdnUrl) {
+// primero el archivo que viene con la app (sirve sin internet desde la primera vez); si no está, el CDN
+async function traerMotor(m) {
+  let resp = null;
+  try { resp = await fetch(m.local, { cache: 'no-cache' }); } catch (e) { resp = null; }
+  if (!resp || !resp.ok) resp = await fetch(m.cdn, { mode: 'cors', credentials: 'omit' });
+  return resp;
+}
+function respuestaMotor(resp, nombre) {
+  const tipo = nombre.endsWith('.js') ? 'application/javascript' : (resp.headers.get('content-type') || 'application/octet-stream');
+  return resp.blob().then((cuerpo) => new Response(cuerpo, { status: 200, headers: { 'Content-Type': tipo } }));
+}
+const MOTORES_ARCHIVOS = ['vendor/tesseract/worker.min.js', 'vendor/tesseract-core/tesseract-core-relaxedsimd-lstm.wasm.js',
+  'vendor/tesseract-core/tesseract-core-simd-lstm.wasm.js', 'vendor/tesseract-core/tesseract-core-lstm.wasm.js', 'vendor/lang/spa.traineddata.gz'];
+async function precargarMotores() {
   const cache = await caches.open(MOTORES);
-  const guardado = await cache.match(cdnUrl);
+  const base = new URL('./', self.location.href).href;
+  for (const rel of MOTORES_ARCHIVOS) {
+    const m = urlVendor(base + rel);
+    if (!m || await cache.match(m.cdn)) continue;
+    try {
+      const r = await fetch(m.local, { cache: 'no-cache' });
+      if (r.ok) await cache.put(m.cdn, await respuestaMotor(r, rel));
+    } catch (e) { /* sin red: se reintenta en la próxima apertura (sin-internet.js) */ }
+  }
+}
+async function servirVendor(request, m) {
+  const cache = await caches.open(MOTORES);
+  const guardado = await cache.match(m.cdn);
   if (guardado) return guardado;
-  const resp = await fetch(cdnUrl, { mode: 'cors', credentials: 'omit' });
+  const resp = await traerMotor(m);
   if (!resp.ok) return resp;
-  // se arma una respuesta "propia" (mismo origen) con el tipo correcto: importScripts exige JavaScript
-  const tipo = resp.headers.get('content-type') || (cdnUrl.endsWith('.js') ? 'application/javascript' : 'application/octet-stream');
-  const cuerpo = await resp.blob();
-  const propia = new Response(cuerpo, { status: 200, headers: { 'Content-Type': tipo } });
-  cache.put(cdnUrl, propia.clone()).catch(() => {});
+  const propia = await respuestaMotor(resp, m.local.split('?')[0]);
+  cache.put(m.cdn, propia.clone()).catch(() => {});
   return propia;
 }
 
@@ -73,8 +94,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // motores (./vendor/...): caché propia, guardados para usar sin internet
-  const cdnVendor = urlVendor(request.url);
-  if (cdnVendor) { event.respondWith(servirVendor(request, cdnVendor).catch(() => new Response('', { status: 504 }))); return; }
+  const motor = urlVendor(request.url);
+  if (motor) { event.respondWith(servirVendor(request, motor).catch(() => new Response('', { status: 504 }))); return; }
 
   // Archivos de la app: RED PRIMERO, así cada cambio que subas se ve enseguida.
   // Sin internet usa la copia guardada.

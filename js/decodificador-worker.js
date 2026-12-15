@@ -9,10 +9,14 @@
 'use strict';
 let listo = false, errorCarga = null;
 try {
-  importScripts(
-    'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
-    'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.0/umd/index.min.js'
-  );
+  try {   // v58: primero las copias que vienen con la app (sirven sin internet); si faltan, el CDN
+    importScripts('../vendor/libs/jsQR.js', '../vendor/libs/zxing-library.min.js');
+  } catch (e0) {
+    importScripts(
+      'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+      'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.0/umd/index.min.js'
+    );
+  }
   listo = typeof ZXing !== 'undefined';
 } catch (e) { errorCarga = String(e && e.message || e); }
 

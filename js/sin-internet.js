@@ -110,7 +110,7 @@
       // 2) lector de códigos (ZXing-C++, WebAssembly)
       mostrar('', '⏳ Guardando el lector de códigos', 0.8);
       try {
-        if (typeof BarcodeDetectionAPI !== 'undefined' && BarcodeDetectionAPI.prepareZXingModule) await BarcodeDetectionAPI.prepareZXingModule({ fireImmediately: true });
+        if (typeof BarcodeDetectionAPI !== 'undefined' && BarcodeDetectionAPI.prepareZXingModule) await BarcodeDetectionAPI.prepareZXingModule({ overrides: window.ZXING_LOCAL, fireImmediately: true });
       } catch (e) { /* si no está, quedan ZXing-js y jsQR (ya guardados con la app) */ }
       // 3) control: el núcleo y el hilo del OCR tienen que estar en la caché de motores
       const ok = bajados === archivos.length && motores.texto && await enCache(/tesseract\.js@7[^/]*\/dist\/worker/) && await enCache(/tesseract-core[^/]*\.wasm\.js/) && await enCache(/spa\.traineddata/);
@@ -127,7 +127,9 @@
     window.addEventListener('online', () => { actualizar(); if (!listo()) setTimeout(() => preparar(false), 1500); });
     window.addEventListener('offline', actualizar);
     // la primera vez (o si cambiaron los motores), se prepara solo unos segundos después de abrir: no compite con la cámara
-    if (!listo() && navigator.onLine) setTimeout(() => preparar(false), 3500);
+    if (!listo() && navigator.onLine) setTimeout(() => preparar(false), 1200);
+    // pedir al celular que no borre lo guardado cuando le falte espacio
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
