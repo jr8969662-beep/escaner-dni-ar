@@ -258,6 +258,7 @@
   }
 
   async function evaluarAutoFlash(brillo) {
+    return;   // flash automático desactivado
     if (!trackActual || !flashSoportado) return;
     if (brillo < BRILLO_UMBRAL_BAJO && !flashEncendido && !autoFlashActivo) {
       try { await trackActual.applyConstraints({ advanced: [{ torch: true }] }); flashEncendido = true; autoFlashActivo = true; if (btnFlash) btnFlash.classList.add('encendido'); } catch (e) {}
@@ -1368,8 +1369,7 @@
         soportada: domicilioFlashSoportado, manual: linternaManual,
         ahora, ultimoCambio: ultimoCambioLinterna, noEncenderHasta
       });
-      if (accion === 'encender') { await activarLinternaReverso(); ultimoCambioLinterna = ahora; }
-      if (accion === 'apagar') { await apagarLinternaReverso(); ultimoCambioLinterna = ahora; noEncenderHasta = ahora + 6000; }
+      // Linterna automática desactivada: solo se prende o apaga con el botón (antes parpadeaba sola).
       const marco = document.getElementById('dni-marco'), txt = document.getElementById('dni-marco-hint');
       if (txt) txt.textContent = hint;
       if (marco) marco.classList.toggle('alerta', hint !== hintBase());
