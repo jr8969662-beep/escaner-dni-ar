@@ -3,6 +3,6 @@
  * Mientras estén vacíos, la app sigue funcionando con la nube de GitHub de antes.
  *
  *   url:     Supabase → Project Settings → API → Project URL        (ej. https://abcdxyz.supabase.co)
- *   anonKey: Supabase → Project Settings → API → anon / public key   (empieza con eyJ...)
+ *   anonKey: Supabase → Project Settings → API → anon / public key   (empieza con eyJ... o sb_publishable_...)
  */
-window.SERVIDOR = { url: '', anonKey: '' };
+window.SERVIDOR = { url: 'https://ymyimmtzjazqkqkobhmk.supabase.co', anonKey: 'sb_publishable_xK3cwiX73dPcV3PrMBvRCw_crsYV5Wm' };
