@@ -367,16 +367,28 @@ try { BarcodeDetectionAPI.setZXingModuleOverrides(window.ZXING_LOCAL); } catch (
       <button type="button" class="icon-btn-close" id="btn-cerrar-nube">✕</button>
     </div>
     <div class="modal-body nube-form">
+      <div id="nube-srv" hidden>
+        <p class="nube-explica" id="srv-explica">Ingresá con tu usuario y contraseña. Cada lectura queda guardada a tu nombre.</p>
+        <label class="srv-ing">Usuario<input id="srv-usuario" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="tu usuario"></label>
+        <label class="srv-ing">Contraseña<input id="srv-clave" type="password" autocomplete="current-password" placeholder="tu contraseña"></label>
+        <details class="nube-ayuda srv-sesion" hidden>
+          <summary>Cambiar mi contraseña</summary>
+          <label>Contraseña nueva (mínimo 8 letras o números)<input id="srv-nueva" type="password" autocomplete="new-password"></label>
+          <button type="button" class="btn btn-secondary" id="btn-srv-cambiar">Guardar contraseña nueva</button>
+        </details>
+      </div>
+      <div id="nube-gh">
       <p class="nube-explica">Lo que guardes en el celular aparece en la PC (y al revés). Se guarda en un repositorio <b>privado</b> de tu GitHub. Cargá lo mismo en el celular y en la PC.</p>
       <label>Repositorio privado<input id="nube-repo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="usuario/escaner-dni-datos"></label>
       <label>Clave de GitHub (token)<input id="nube-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."></label>
       <label>Nombre de este aparato<input id="nube-aparato" type="text" maxlength="40" placeholder="Celular / PC"></label>
+      </div>
       <div class="nube-msg" id="nube-msg" hidden></div>
       <div class="nube-acciones">
         <button type="button" class="btn btn-primary" id="btn-nube-conectar">Conectar</button>
         <button type="button" class="btn btn-secondary" id="btn-nube-desconectar" hidden>Desconectar este aparato</button>
       </div>
-      <details class="nube-ayuda">
+      <details class="nube-ayuda" id="nube-ayuda-gh">
         <summary>¿Cómo saco el repositorio y la clave? (una sola vez)</summary>
         <ol>
           <li>En GitHub tocá <b>+ → New repository</b>. Nombre: <b>escaner-dni-datos</b>. Marcá <b>Private</b> y tocá <b>Create repository</b>.</li>
@@ -405,6 +417,8 @@ try { BarcodeDetectionAPI.setZXingModuleOverrides(window.ZXING_LOCAL); } catch (
 <script src="js/historial-fotos.js"></script>
 <script src="js/encuadre.js"></script>
 <script src="js/nube.js"></script>
+<script src="js/servidor-config.js"></script>
+<script src="js/servidor.js"></script>
 <script src="js/visor-foto.js"></script>
 <script src="js/sin-internet.js"></script>
 <script src="js/main.js"></script>

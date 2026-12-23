@@ -1,10 +1,10 @@
 // Service worker - Escáner de Documentos
 // Subilo al repo con el nombre sw.js. Subí el número de CACHE_NAME en cada cambio grande.
-const CACHE_NAME = 'escaner-dni-v58';
+const CACHE_NAME = 'escaner-dni-v59';
 const ASSETS = [
   './', './index.html', './manifest.json', './css/styles.css', './icons/icon-192.png', './icons/icon-512.png',
   './tessdata/ocrb_int.traineddata', './js/version.js', './js/validators.js', './js/parsers-mundo.js', './js/parser.js', './js/parser-dni-nuevo.js',
-  './js/decodificador.js', './js/decodificador-worker.js', './js/scanner.js', './js/domicilio-ocr.js', './js/qr-dni-nuevo.js', './js/frente-dni.js', './js/historial-fotos.js', './js/encuadre.js', './js/nube.js', './js/visor-foto.js', './js/sin-internet.js', './js/main.js',
+  './js/decodificador.js', './js/decodificador-worker.js', './js/scanner.js', './js/domicilio-ocr.js', './js/qr-dni-nuevo.js', './js/frente-dni.js', './js/historial-fotos.js', './js/encuadre.js', './js/nube.js', './js/servidor-config.js', './js/servidor.js', './js/visor-foto.js', './js/sin-internet.js', './js/main.js',
   './vendor/libs/jsQR.js', './vendor/libs/zxing-library.min.js', './vendor/libs/tesseract.min.js', './vendor/libs/barcode-detector.js', './vendor/zxing/zxing_reader.wasm'
 ];
 

@@ -4,6 +4,7 @@
 |---|---|
 | 📱 **Escáner (celular)** | https://jr8969662-beep.github.io/escaner-dni-ar/ |
 | 🖥️ **Panel (PC)** | https://jr8969662-beep.github.io/escaner-dni-ar/pc.html |
+| 👥 Sistema con usuarios (guía) | [servidor/GUIA.md](servidor/GUIA.md) |
 | 🖥️ Panel con datos de ejemplo | https://jr8969662-beep.github.io/escaner-dni-ar/pc.html?demo |
 
 ---

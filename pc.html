@@ -40,6 +40,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 #estado i{width:9px;height:9px;border-radius:50%;background:var(--t3)}
 #estado.ok i{background:var(--ok);box-shadow:0 0 10px var(--ok)}#estado.err i{background:var(--err);box-shadow:0 0 10px var(--err)}#estado.demo i{background:var(--warn);box-shadow:0 0 10px var(--warn)}#estado.cargando i{background:var(--blue);animation:lat 1s infinite}
 @keyframes lat{50%{opacity:.25}}
+#quien{padding:7px 14px;border-radius:999px;border:1px solid rgba(201,162,39,.5);background:var(--goldsoft);color:var(--gold2);font-size:13px;font-weight:600}#quien:hover{background:rgba(201,162,39,.25)}
 #reloj{font:13px var(--mono);color:var(--t2);text-align:right;line-height:1.2}#reloj b{display:block;color:var(--text);font-size:15px}
 
 /* ---------- escenario ---------- */
@@ -232,6 +233,7 @@ textarea.nota{width:100%;min-height:78px;resize:vertical;margin-top:6px}
   </div>
   <button id="buscar-g" type="button"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar por nombre, DNI o CUIL…</span><kbd>Ctrl K</kbd></button>
   <div class="sp"></div>
+  <button id="quien" type="button" hidden></button>
   <button id="estado" type="button" class="cargando"><i></i><span>Conectando…</span></button>
   <div id="reloj"><b>--:--</b><span>--</span></div>
 </header>
@@ -256,6 +258,8 @@ textarea.nota{width:100%;min-height:78px;resize:vertical;margin-top:6px}
 <div id="hoja"></div>
 
 <script src="js/nube.js"></script>
+<script src="js/servidor-config.js"></script>
+<script src="js/servidor.js"></script>
 <script>
 'use strict';
 /* ====================== utilidades ====================== */
@@ -269,6 +273,7 @@ const ICONOS = {
   fotos: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   vencimientos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   repetidos: '<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/>',
+  personal: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   exportar: '<path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/>',
   conexion: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18H7Z"/>',
   lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', imprimir: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',
@@ -276,7 +281,7 @@ const ICONOS = {
   basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', refrescar: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>'
 };
 const svg = (n, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24">${ICONOS[n]}</svg>`;
-const SECCIONES = [
+const SECC_BASE = [
   { id: 'resumen', n: 'Resumen', sub: 'Un vistazo a todo lo que se escaneó con el celular' },
   { id: 'registros', n: 'Registros', sub: 'Todas las lecturas guardadas: buscá, filtrá y abrí cada ficha' },
   { id: 'fotos', n: 'Fotos', sub: 'Las fotos del frente de cada DNI escaneado' },
@@ -285,6 +290,11 @@ const SECCIONES = [
   { id: 'exportar', n: 'Exportar', sub: 'Sacá los registros a Excel, JSON o imprimilos' },
   { id: 'conexion', n: 'Conexión', sub: 'Vinculá esta PC con el celular' }
 ];
+const SECC_PERSONAL = { id: 'personal', n: 'Personal', sub: 'Quién usa el sistema y cuánto escaneó cada uno (solo para el jefe)' };
+const modoSrv = () => !!Nube.modoServidor;
+const esJefe = () => demo || !!(Nube.modoServidor && Nube.esAdmin && Nube.esAdmin());
+function seccionesActivas() { return esJefe() ? [...SECC_BASE.slice(0, 6), SECC_PERSONAL, SECC_BASE[6]] : SECC_BASE; }
+let SECCIONES = SECC_BASE;
 function fAR(iso) { if (!iso) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso); }
 function fHora(d) { return d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 function fRel(d) { const s = (Date.now() - d) / 1000; if (s < 60) return 'recién'; if (s < 3600) return `hace ${Math.floor(s / 60)} min`; if (s < 86400) return `hace ${Math.floor(s / 3600)} h`; if (s < 86400 * 30) return `hace ${Math.floor(s / 86400)} d`; return fHora(d).slice(0, 10); }
@@ -308,12 +318,14 @@ function normalizar(it) {
   if (edad == null && d.fechaNacimiento && /^\d{4}-/.test(d.fechaNacimiento)) edad = Math.floor((hoy - new Date(d.fechaNacimiento.slice(0, 10) + 'T00:00:00')) / (365.25 * DIA));
   const nombre = d.nombreCompleto || [d.apellido, d.nombre].filter(Boolean).join(' ') || 'Sin nombre';
   const dni = String(d.dni || d.numero || '').replace(/\D/g, '');
-  const busq = sinAc([nombre, d.apellido, d.nombre, dni, d.cuil, it.aparato, d.domicilio].join(' '));
-  return { id: String(it.id), fecha, aparato: it.aparato || '', fotos: it.fotos || {}, d, nombre, dni, tipo: nuevo ? 'nuevo' : 'viejo', venc, dias, vencido, pronto: !vencido && dias != null && dias <= 90, edad, busq };
+  const agente = it.agente || it.aparato || '';
+  const busq = sinAc([nombre, d.apellido, d.nombre, dni, d.cuil, it.aparato, d.domicilio, it.agente, it.agenteUsuario].join(' '));
+  return { id: String(it.id), fecha, aparato: it.aparato || '', agente, agenteUsuario: it.agenteUsuario || '', uidAgente: it.usuario_id || '', fotos: it.fotos || {}, d, nombre, dni, tipo: nuevo ? 'nuevo' : 'viejo', venc, dias, vencido, pronto: !vencido && dias != null && dias <= 90, edad, busq };
 }
 function fichaPorId(id) { return FICHAS.find((f) => f.id === String(id)); }
 const marcado = (id) => !!(marcas()[id] && marcas()[id].star);
 
+const AGENTES_DEMO = [['u1', 'Marcos Pérez', 'perez'], ['u2', 'Laura Gómez', 'gomez'], ['u3', 'Andrés Luna', 'luna'], ['u4', 'Sofía Soto', 'soto']];
 function datosDemo() {
   const ap = ['GÓMEZ', 'RAMÍREZ', 'FLORES', 'CRUZ', 'ARIAS', 'LÓPEZ', 'VARGAS', 'ROJAS', 'DÍAZ', 'MAMANÍ', 'SOSA', 'LUNA', 'CASTRO', 'ACOSTA', 'HERRERA', 'MEDINA'];
   const nm = ['JUAN CARLOS', 'MARÍA ELENA', 'LUCAS', 'CAMILA', 'MATÍAS', 'SOFÍA', 'DIEGO', 'VALENTINA', 'NICOLÁS', 'AGUSTINA', 'FACUNDO', 'LUCÍA', 'RAÚL', 'ANA', 'PABLO', 'CARLA'];
@@ -325,7 +337,8 @@ function datosDemo() {
     const dni = String(90000000 + Math.floor(rnd() * 9999999)), nac = new Date(Date.UTC(1960 + Math.floor(rnd() * 45), Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)));
     const nuevo = rnd() > 0.45, emi = new Date(ahora - Math.floor(rnd() * 3000) * DIA), ven = new Date(emi.getTime() + (nuevo ? 15 : 8) * 365.25 * DIA);
     const iso = (x) => x.toISOString().slice(0, 10);
-    const f = { id: String(ahora - i * 3600e3 * (1 + rnd() * 20)), fecha: new Date(ahora - i * 3600e3 * (1 + rnd() * 26)).toISOString(), aparato: rnd() > 0.2 ? 'Celular' : 'Celular 2', fotos: {},
+    const ag = AGENTES_DEMO[Math.floor(rnd() * AGENTES_DEMO.length)];
+    const f = { usuario_id: ag[0], agente: ag[1], agenteUsuario: ag[2], id: String(ahora - i * 3600e3 * (1 + rnd() * 20)), fecha: new Date(ahora - i * 3600e3 * (1 + rnd() * 26)).toISOString(), aparato: rnd() > 0.2 ? 'Celular' : 'Celular 2', fotos: {},
       datos: { dni, apellido: a, nombre: n, nombreCompleto: `${a} ${n}`, sexo: fem ? 'F' : 'M', fechaNacimiento: iso(nac), nacionalidad: 'ARGENTINA', lugarNacimiento: rnd() > .3 ? 'SALTA' : 'JUJUY', domicilio: `${calles[Math.floor(rnd() * calles.length)]} ${Math.floor(rnd() * 2400)}, SALTA`, cuil: `${fem ? 27 : 20}${dni}${Math.floor(rnd() * 9)}`, tramite: String(Math.floor(rnd() * 1e11)).padStart(11, '0'), ejemplar: 'ABCD'[Math.floor(rnd() * 4)], fechaEmision: iso(emi), fechaVencimiento: iso(ven), formatoQR: nuevo ? 'nuevo' : 'viejo' } };
     out.push(f);
   }
@@ -339,7 +352,7 @@ async function cargar(manual) {
   if (cargando) return; cargando = true;
   FICHAS = Nube.enCache().map(normalizar); pintarEstado('cargando'); refrescarTodo();
   try { const l = await Nube.listar(); FICHAS = l.map(normalizar); ultimaCarga = new Date(); errorCarga = null; if (manual) toast('Actualizado: ' + FICHAS.length + ' registros'); }
-  catch (e) { errorCarga = e.message || 'Error'; if (manual) toast(errorCarga); }
+  catch (e) { errorCarga = e.message || 'Error'; if (manual) toast(errorCarga); if (e.sesionVencida) { Nube.cerrarSesion(); FICHAS = []; alCambiarSesion(); ir('conexion'); } }
   cargando = false; pintarEstado(); refrescarTodo();
 }
 function pintarEstado(forzar) {
@@ -347,7 +360,7 @@ function pintarEstado(forzar) {
   b.className = '';
   if (forzar === 'cargando') { b.classList.add('cargando'); t.textContent = 'Actualizando…'; return; }
   if (demo) { b.classList.add('demo'); t.textContent = 'Datos de ejemplo'; return; }
-  if (!Nube.activa()) { b.classList.add('err'); t.textContent = 'Sin vincular · tocá acá'; return; }
+  if (!Nube.activa()) { b.classList.add('err'); t.textContent = modoSrv() ? 'Sin ingresar · tocá acá' : 'Sin vincular · tocá acá'; return; }
   if (errorCarga) { b.classList.add('err'); t.textContent = errorCarga.length > 40 ? errorCarga.slice(0, 40) + '…' : errorCarga; return; }
   b.classList.add('ok'); t.textContent = 'Sincronizado' + (ultimaCarga ? ' · ' + ultimaCarga.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '');
 }
@@ -363,6 +376,12 @@ function construirNodos() {
     b.addEventListener('click', () => ir(s.id)); esc0.appendChild(b); nodos.push(b);
   });
   nodos.forEach((n) => { const bd = n.querySelector('.bd'); n._bd = bd; });
+}
+function reconstruirNodos() {
+  nodos.forEach((n) => n.remove()); nodos = [];
+  SECCIONES = seccionesActivas(); construirNodos();
+  if (estado.seccion && !SECCIONES.some((x) => x.id === estado.seccion)) estado.seccion = null;
+  posicionar(); actualizarInicio();
 }
 function posicionar() {
   const E = $('#escenario'), W = E.clientWidth, H = E.clientHeight, cx = W / 2, cy = H / 2, N = nodos.length, arco = !!estado.seccion;
@@ -405,22 +424,24 @@ function actualizarInicio() {
   const g = $('#sat-hoy .g'); const dias = []; for (let i = 6; i >= 0; i--) { const a = new Date(s.hoyD - i * DIA), b = new Date(+a + DIA); dias.push(FICHAS.filter((f) => f.fecha >= a && f.fecha < b).length); }
   const mx = Math.max(1, ...dias); g.innerHTML = dias.map((v) => `<i style="height:${Math.max(6, v / mx * 100)}%" title="${v}"></i>`).join('');
 }
-function refrescarTodo() { actualizarInicio(); if (estado.seccion) renderSeccion(true); if (abierto) { const f = fichaPorId(abierto); if (f) pintarFicha(f, true); } }
+function refrescarTodo() {
+  if (seccionesActivas().map((x) => x.id).join() !== SECCIONES.map((x) => x.id).join()) reconstruirNodos();
+  actualizarInicio(); if (estado.seccion) renderSeccion(true); if (abierto) { const f = fichaPorId(abierto); if (f) pintarFicha(f, true); } }
 
 /* ====================== secciones ====================== */
-const filtro = { q: '', tipo: 'todos', orden: 'fecha', dir: -1, pag: 100 };
+const filtro = { agente: '', q: '', tipo: 'todos', orden: 'fecha', dir: -1, pag: 100 };
 function renderSeccion(conservar) {
   const sec = SECCIONES.find((s) => s.id === estado.seccion); if (!sec) return;
   const cuerpo = $('#p-cuerpo'), scroll = cuerpo.scrollTop;
   $('#p-tit').textContent = sec.n; $('#p-sub').textContent = sec.sub; $('#p-acc').innerHTML = '';
   const av = (demo ? '<div class="aviso demo"><b>Estás viendo datos de ejemplo</b> (inventados). Para ver los tuyos, vinculá la PC en “Conexión”.</div>' : '');
   if (!demo && !Nube.activa() && sec.id !== 'conexion') { cuerpo.innerHTML = vacioSinNube(); ligarVacio(); return; }
-  const f = { resumen: vResumen, registros: vRegistros, fotos: vFotos, vencimientos: vVenc, repetidos: vRep, exportar: vExportar, conexion: vConexion }[sec.id];
-  cuerpo.innerHTML = av + f(); (({ resumen: bResumen, registros: bRegistros, fotos: bFotos, vencimientos: bLista, repetidos: bLista, exportar: bExportar, conexion: bConexion })[sec.id] || (() => { }))();
+  const f = { resumen: vResumen, registros: vRegistros, fotos: vFotos, vencimientos: vVenc, repetidos: vRep, exportar: vExportar, conexion: vConexion, personal: vPersonal }[sec.id];
+  cuerpo.innerHTML = av + f(); (({ resumen: bResumen, registros: bRegistros, fotos: bFotos, vencimientos: bLista, repetidos: bLista, exportar: bExportar, conexion: bConexion, personal: bPersonal })[sec.id] || (() => { }))();
   if (conservar) cuerpo.scrollTop = scroll; else cuerpo.scrollTop = 0;
   const acc = $('#p-acc'); if (sec.id !== 'conexion') { acc.innerHTML = `<button class="btn" id="b-act">${svg('refrescar')}Actualizar</button>`; $('#b-act').onclick = () => cargar(true); }
 }
-function vacioSinNube() { return `<div class="vacio">${svg('conexion', '')}<h3 style="color:var(--text);margin-bottom:6px">Todavía no está vinculada con el celular</h3><p style="max-width:460px;margin:0 auto 18px">Esta PC no escanea: muestra todo lo que se escanea con la app del celular. Hay que conectarla una sola vez.</p><button class="btn oro" data-ir="conexion">Vincular ahora</button> <button class="btn" id="b-demo">Ver con datos de ejemplo</button></div>`; }
+function vacioSinNube() { return `<div class="vacio">${svg('conexion', '')}<h3 style="color:var(--text);margin-bottom:6px">${modoSrv() ? 'Ingresá con tu usuario' : 'Todavía no está vinculada con el celular'}</h3><p style="max-width:460px;margin:0 auto 18px">Esta PC no escanea: muestra lo que se escanea con la app del celular. ${modoSrv() ? 'Cada persona ve sus lecturas; el jefe ve las de todos.' : 'Hay que conectarla una sola vez.'}</p><button class="btn oro" data-ir="conexion">${modoSrv() ? 'Ingresar' : 'Vincular ahora'}</button> <button class="btn" id="b-demo">Ver con datos de ejemplo</button></div>`; }
 function ligarVacio() { $('#p-cuerpo').querySelectorAll('[data-ir]').forEach((b) => b.onclick = () => ir(b.dataset.ir)); const d = $('#b-demo'); if (d) d.onclick = () => { demo = true; cargar(); }; }
 
 /* --- resumen --- */
@@ -429,7 +450,7 @@ function vResumen() {
   const dias = []; for (let i = 13; i >= 0; i--) { const a = new Date(s.hoyD - i * DIA), b = new Date(+a + DIA); dias.push({ n: FICHAS.filter((f) => f.fecha >= a && f.fecha < b).length, e: a.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) }); }
   const mx = Math.max(1, ...dias.map((d) => d.n)), pn = Math.round(s.nuevo / s.total * 100);
   const sx = { M: FICHAS.filter((f) => /^M/i.test(f.d.sexo || '')).length, F: FICHAS.filter((f) => /^F/i.test(f.d.sexo || '')).length };
-  const ap = {}; FICHAS.forEach((f) => { const k = f.aparato || 'Sin nombre'; ap[k] = (ap[k] || 0) + 1; });
+  const ap = {}; FICHAS.forEach((f) => { const k = ((modoSrv() || demo) ? f.agente : f.aparato) || 'Sin nombre'; ap[k] = (ap[k] || 0) + 1; });
   const edades = FICHAS.filter((f) => f.edad != null); const eprom = edades.length ? Math.round(edades.reduce((a, f) => a + f.edad, 0) / edades.length) : null;
   return `<div class="bento">
    <div class="tile link c4 f2 oro" data-ir="registros"><h4>Total guardado</h4><div class="big" style="font-size:72px">${s.total}</div><div class="sub">lecturas en la nube</div><div class="sub" style="margin-top:14px">Hoy <b>${s.hoy}</b> · Esta semana <b>${s.sem}</b></div></div>
@@ -439,7 +460,7 @@ function vResumen() {
    <div class="tile c4"><h4>Tipo de DNI</h4><div style="display:flex;gap:18px;align-items:center"><div class="dona" style="--a:${pn}"></div><div class="leyenda"><span><i style="background:var(--gold)"></i>Nuevo ${s.nuevo}</span><span><i style="background:#2d4e8a"></i>Viejo ${s.viejo}</span></div></div></div>
    <div class="tile c5 f2"><h4>Últimos registros</h4><div class="feed">${FICHAS.slice(0, 6).map((f) => `<div class="it" data-ficha="${esc(f.id)}"><span class="tag ${f.tipo}">${f.tipo === 'nuevo' ? 'NUEVO' : 'VIEJO'}</span><div style="min-width:0"><b>${esc(f.nombre)}</b><small>DNI ${esc(f.dni)} · ${esc(fRel(f.fecha))}</small></div></div>`).join('')}</div></div>
    <div class="tile c3"><h4>Sexo</h4><div class="hbar"><span>Masculino<b>${sx.M}</b></span><div><i style="width:${sx.M / s.total * 100}%"></i></div></div><div class="hbar o"><span>Femenino<b>${sx.F}</b></span><div><i style="width:${sx.F / s.total * 100}%"></i></div></div></div>
-   <div class="tile c4"><h4>Por celular</h4>${Object.entries(ap).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `<div class="hbar"><span>${esc(k)}<b>${v}</b></span><div><i style="width:${v / s.total * 100}%"></i></div></div>`).join('')}</div>
+   <div class="tile c4"><h4>${esJefe() ? 'Por agente' : modoSrv() ? 'Mis lecturas' : 'Por celular'}</h4>${Object.entries(ap).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `<div class="hbar"><span>${esc(k)}<b>${v}</b></span><div><i style="width:${v / s.total * 100}%"></i></div></div>`).join('')}</div>
    <div class="tile c3"><h4>Edad promedio</h4><div class="big">${eprom != null ? eprom : '—'}</div><div class="sub">años</div></div>
   </div>`;
 }
@@ -448,7 +469,7 @@ function bResumen() { const c = $('#p-cuerpo'); c.querySelectorAll('[data-ir]').
 /* --- registros --- */
 function listaFiltrada() {
   const q = sinAc(filtro.q.trim()); const mk = marcas();
-  let l = FICHAS.filter((f) => (!q || f.busq.includes(q)) && (filtro.tipo === 'todos' || (filtro.tipo === 'nuevo' && f.tipo === 'nuevo') || (filtro.tipo === 'viejo' && f.tipo === 'viejo') || (filtro.tipo === 'vencidos' && f.vencido) || (filtro.tipo === 'foto' && (f.fotos.frente || f.fotos.reverso)) || (filtro.tipo === 'star' && mk[f.id] && mk[f.id].star)));
+  let l = FICHAS.filter((f) => (!q || f.busq.includes(q)) && (!filtro.agente || f.uidAgente === filtro.agente) && (filtro.tipo === 'todos' || (filtro.tipo === 'nuevo' && f.tipo === 'nuevo') || (filtro.tipo === 'viejo' && f.tipo === 'viejo') || (filtro.tipo === 'vencidos' && f.vencido) || (filtro.tipo === 'foto' && (f.fotos.frente || f.fotos.reverso)) || (filtro.tipo === 'star' && mk[f.id] && mk[f.id].star)));
   const k = filtro.orden, v = { fecha: (f) => +f.fecha, nombre: (f) => f.nombre, dni: (f) => Number(f.dni) || 0, venc: (f) => f.venc ? +f.venc : 9e15, edad: (f) => f.edad == null ? -1 : f.edad }[k];
   return l.sort((a, b) => { const x = v(a), y = v(b); return (x < y ? -1 : x > y ? 1 : 0) * filtro.dir; });
 }
@@ -456,24 +477,29 @@ function filasTabla(l) {
   const mk = marcas();
   return l.slice(0, filtro.pag).map((f) => `<tr data-ficha="${esc(f.id)}"><td><span class="estrella ${mk[f.id] && mk[f.id].star ? 'on' : ''}" data-star="${esc(f.id)}">${mk[f.id] && mk[f.id].star ? '★' : '☆'}</span></td>
    <td><div class="nom">${esc(f.nombre)}</div><small style="color:var(--t3)">${esc(f.d.domicilio || '')}</small></td><td class="mono">${esc(f.dni)}</td><td><span class="tag ${f.tipo}">${f.tipo === 'nuevo' ? 'Nuevo' : 'Viejo'}</span></td>
-   <td>${esc(f.d.sexo || '')}</td><td>${f.edad != null ? f.edad : ''}</td><td>${f.venc ? `<span class="tag ${f.vencido ? 'mal' : f.pronto ? 'pronto' : 'ok'}">${esc(fAR(f.d.fechaVencimiento))}</span>` : ''}</td><td>${esc(fHora(f.fecha))}</td><td>${esc(f.aparato)}</td></tr>`).join('');
+   <td>${esc(f.d.sexo || '')}</td><td>${f.edad != null ? f.edad : ''}</td><td>${f.venc ? `<span class="tag ${f.vencido ? 'mal' : f.pronto ? 'pronto' : 'ok'}">${esc(fAR(f.d.fechaVencimiento))}</span>` : ''}</td><td>${esc(fHora(f.fecha))}</td><td>${esc(esJefe() ? f.agente : f.aparato)}</td></tr>`).join('');
+}
+function selectorAgentes() {
+  const m = new Map(); FICHAS.forEach((f) => { if (f.uidAgente && !m.has(f.uidAgente)) m.set(f.uidAgente, f.agente || f.agenteUsuario || 'Sin nombre'); });
+  return `<select id="f-ag" title="Filtrar por persona"><option value="">Todo el personal</option>${[...m].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${esc(id)}" ${filtro.agente === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
 }
 function vRegistros() {
   const chips = [['todos', 'Todos'], ['nuevo', 'DNI nuevo'], ['viejo', 'DNI viejo'], ['vencidos', 'Vencidos'], ['foto', 'Con foto'], ['star', '★ Marcados']];
   const fl = (k, t) => `<th data-ord="${k}">${t}${filtro.orden === k ? (filtro.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
-  return `<div class="barra"><input type="search" id="f-q" placeholder="Filtrar por nombre, DNI, CUIL, domicilio…" value="${esc(filtro.q)}"><div class="chips">${chips.map(([k, t]) => `<button class="chip ${filtro.tipo === k ? 'on' : ''}" data-tipo="${k}">${t}</button>`).join('')}</div></div>
+  return `<div class="barra"><input type="search" id="f-q" placeholder="Filtrar por nombre, DNI, CUIL, domicilio…" value="${esc(filtro.q)}">${esJefe() ? selectorAgentes() : ''}<div class="chips">${chips.map(([k, t]) => `<button class="chip ${filtro.tipo === k ? 'on' : ''}" data-tipo="${k}">${t}</button>`).join('')}</div></div>
   <div id="f-cont"></div>`;
 }
 function pintarTabla() {
   const l = listaFiltrada(), c = $('#f-cont'); if (!c) return;
   const fl = (k, t) => `<th data-ord="${k}">${t}${filtro.orden === k ? (filtro.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
   if (!l.length) { c.innerHTML = `<div class="vacio">${svg('lupa', '')}<p>No hay registros con ese filtro.</p></div>`; return; }
-  c.innerHTML = `<div style="color:var(--t3);font-size:13px;margin-bottom:4px">${l.length} registro${l.length === 1 ? '' : 's'}</div><table><thead><tr><th></th>${fl('nombre', 'Persona')}${fl('dni', 'DNI')}<th>Tipo</th><th>Sexo</th>${fl('edad', 'Edad')}${fl('venc', 'Vence')}${fl('fecha', 'Registrado')}<th>Celular</th></tr></thead><tbody>${filasTabla(l)}</tbody></table>${l.length > filtro.pag ? `<div style="text-align:center;margin-top:14px"><button class="btn" id="b-mas">Mostrar más (${l.length - filtro.pag})</button></div>` : ''}`;
+  c.innerHTML = `<div style="color:var(--t3);font-size:13px;margin-bottom:4px">${l.length} registro${l.length === 1 ? '' : 's'}</div><table><thead><tr><th></th>${fl('nombre', 'Persona')}${fl('dni', 'DNI')}<th>Tipo</th><th>Sexo</th>${fl('edad', 'Edad')}${fl('venc', 'Vence')}${fl('fecha', 'Registrado')}<th>${esJefe() ? 'Agente' : 'Celular'}</th></tr></thead><tbody>${filasTabla(l)}</tbody></table>${l.length > filtro.pag ? `<div style="text-align:center;margin-top:14px"><button class="btn" id="b-mas">Mostrar más (${l.length - filtro.pag})</button></div>` : ''}`;
   c.querySelectorAll('th[data-ord]').forEach((t) => t.onclick = () => { if (filtro.orden === t.dataset.ord) filtro.dir *= -1; else { filtro.orden = t.dataset.ord; filtro.dir = t.dataset.ord === 'nombre' ? 1 : -1; } pintarTabla(); });
   c.querySelectorAll('tbody tr').forEach((r) => r.onclick = (e) => { const st = e.target.closest('[data-star]'); if (st) { alternarEstrella(st.dataset.star); pintarTabla(); return; } abrirFicha(r.dataset.ficha); });
   const m = $('#b-mas'); if (m) m.onclick = () => { filtro.pag += 100; pintarTabla(); };
 }
 function bRegistros() {
+  const fa = $('#f-ag'); if (fa) fa.onchange = () => { filtro.agente = fa.value; filtro.pag = 100; pintarTabla(); };
   const q = $('#f-q'); q.oninput = () => { filtro.q = q.value; filtro.pag = 100; pintarTabla(); };
   $('#p-cuerpo').querySelectorAll('[data-tipo]').forEach((b) => b.onclick = () => { filtro.tipo = b.dataset.tipo; filtro.pag = 100; $('#p-cuerpo').querySelectorAll('[data-tipo]').forEach((x) => x.classList.toggle('on', x === b)); pintarTabla(); });
   pintarTabla();
@@ -507,7 +533,7 @@ function vRep() {
 }
 
 /* --- exportar --- */
-const COLS = [['dni', 'DNI', (f) => f.dni], ['apellido', 'Apellido', (f) => f.d.apellido || ''], ['nombre', 'Nombre', (f) => f.d.nombre || ''], ['sexo', 'Sexo', (f) => f.d.sexo || ''], ['nac', 'Nacimiento', (f) => fAR(f.d.fechaNacimiento)], ['edad', 'Edad', (f) => f.edad == null ? '' : f.edad], ['cuil', 'CUIL', (f) => f.d.cuil || ''], ['dom', 'Domicilio', (f) => f.d.domicilio || ''], ['lug', 'Lugar de nacimiento', (f) => f.d.lugarNacimiento || ''], ['nacio', 'Nacionalidad', (f) => f.d.nacionalidad || ''], ['tram', 'Trámite', (f) => f.d.tramite || ''], ['ej', 'Ejemplar', (f) => f.d.ejemplar || ''], ['emi', 'Emisión', (f) => fAR(f.d.fechaEmision)], ['ven', 'Vencimiento', (f) => fAR(f.d.fechaVencimiento)], ['tipo', 'Tipo de DNI', (f) => f.tipo === 'nuevo' ? 'Nuevo' : 'Viejo'], ['reg', 'Registrado', (f) => fHora(f.fecha)], ['ap', 'Celular', (f) => f.aparato]];
+const COLS = [['dni', 'DNI', (f) => f.dni], ['apellido', 'Apellido', (f) => f.d.apellido || ''], ['nombre', 'Nombre', (f) => f.d.nombre || ''], ['sexo', 'Sexo', (f) => f.d.sexo || ''], ['nac', 'Nacimiento', (f) => fAR(f.d.fechaNacimiento)], ['edad', 'Edad', (f) => f.edad == null ? '' : f.edad], ['cuil', 'CUIL', (f) => f.d.cuil || ''], ['dom', 'Domicilio', (f) => f.d.domicilio || ''], ['lug', 'Lugar de nacimiento', (f) => f.d.lugarNacimiento || ''], ['nacio', 'Nacionalidad', (f) => f.d.nacionalidad || ''], ['tram', 'Trámite', (f) => f.d.tramite || ''], ['ej', 'Ejemplar', (f) => f.d.ejemplar || ''], ['emi', 'Emisión', (f) => fAR(f.d.fechaEmision)], ['ven', 'Vencimiento', (f) => fAR(f.d.fechaVencimiento)], ['tipo', 'Tipo de DNI', (f) => f.tipo === 'nuevo' ? 'Nuevo' : 'Viejo'], ['reg', 'Registrado', (f) => fHora(f.fecha)], ['ap', 'Celular', (f) => f.aparato], ['ag', 'Agente', (f) => f.agente || '']];
 function vExportar() {
   return `<div class="dos"><div class="caja"><h3>Armá tu planilla</h3><p>Elegí qué datos querés y de qué registros. El archivo se abre directo en Excel.</p>
    <b style="font-size:13px;color:var(--t2)">Registros</b><div class="chips" style="margin:8px 0 14px"><label class="chip on" data-alc="todos">Todos (${FICHAS.length})</label><label class="chip" data-alc="filtro">Los que filtré en Registros (${listaFiltrada().length})</label><label class="chip" data-alc="star">Solo ★ marcados</label></div>
@@ -531,7 +557,52 @@ function bExportar() {
 const AUTO_K = 'pc_auto'; let timer = null;
 const autoSeg = () => { try { return Number(localStorage.getItem(AUTO_K) || 60); } catch (e) { return 60; } };
 function programarAuto() { clearInterval(timer); const s = autoSeg(); if (s > 0) timer = setInterval(() => { if (!document.hidden && !demo) cargar(); }, s * 1000); }
+function vConexionSrv() {
+  const u = Nube.usuario(), act = Nube.activa();
+  return `<div class="dos"><div class="caja"><h3>${act ? 'Mi cuenta' : 'Ingresar'}</h3>
+   ${act ? `<div class="aviso ok">Ingresaste como <b>${esc(u.nombre || u.usuario)}</b> (${esc(u.usuario)})${u.rol === 'admin' ? ' · <b>JEFE</b>: ves las lecturas de todo el personal' : ' · ves solo tus lecturas'}.${errorCarga ? '<br><span style="color:#ffb0b0">Último error: ' + esc(errorCarga) + '</span>' : ''}</div>` : '<div class="aviso err">Todavía no ingresaste.</div>'}
+   <div class="form">${act ? `<label>Contraseña nueva (mínimo 8)<input id="c-nueva" type="password" autocomplete="new-password"></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="c-cambiar">Cambiar mi contraseña</button><button class="btn rojo" id="c-salir">Cerrar sesión</button></div>`
+     : `<label>Usuario<input id="c-usu" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="tu usuario"></label><label>Contraseña<input id="c-cla" type="password" autocomplete="current-password" placeholder="tu contraseña"></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn oro" id="c-entrar">Ingresar</button><button class="btn" id="c-demo">${demo ? 'Salir del modo ejemplo' : 'Ver datos de ejemplo'}</button></div>`}<div id="c-msg"></div></div></div>
+   <div><div class="caja" style="margin-bottom:20px"><h3>Actualización automática</h3><p>Cada cuánto trae lo nuevo que escanearon los celulares.</p><select id="c-auto"><option value="0">Solo cuando toco “Actualizar”</option><option value="30">Cada 30 segundos</option><option value="60">Cada minuto</option><option value="300">Cada 5 minutos</option></select></div>
+   <div class="caja"><h3>Cómo funciona</h3><ol class="pasos"><li>Cada persona tiene su <b>usuario y contraseña</b>, que le da el jefe.</li><li>Ingresa en el celular y escanea: cada lectura queda a su nombre.</li><li>En esta PC ve <b>solo lo suyo</b>. El jefe ve todo y puede filtrar por persona.</li></ol></div></div></div>`;
+}
+function bConexionSrv() {
+  const sel = $('#c-auto'); sel.value = String(autoSeg()); sel.onchange = () => { try { localStorage.setItem(AUTO_K, sel.value); } catch (e) { /* nada */ } programarAuto(); toast('Listo'); };
+  const msg = (t, tipo) => { $('#c-msg').innerHTML = `<div class="aviso ${tipo}" style="margin-top:12px">${esc(t)}</div>`; };
+  const ent = $('#c-entrar');
+  if (ent) {
+    const entrar = async () => { ent.disabled = true; msg('Ingresando…', 'ok'); try { demo = false; await Nube.login($('#c-usu').value, $('#c-cla').value); } catch (e) { msg(e.message, 'err'); ent.disabled = false; return; } await alCambiarSesion(); await cargar(true); ir('resumen'); };
+    ent.onclick = entrar; $('#c-cla').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); }); setTimeout(() => $('#c-usu') && $('#c-usu').focus(), 60);
+    $('#c-demo').onclick = () => { demo = !demo; cargar(); renderSeccion(); };
+  }
+  const sal = $('#c-salir'); if (sal) sal.onclick = async () => { if (Nube.pendientes().length && !confirm('Hay lecturas sin subir. ¿Cerrar sesión igual?')) return; Nube.cerrarSesion(); FICHAS = []; errorCarga = null; await alCambiarSesion(); renderSeccion(); };
+  const cam = $('#c-cambiar'); if (cam) cam.onclick = async () => { try { await Nube.cambiarClave($('#c-nueva').value); $('#c-nueva').value = ''; msg('✓ Contraseña cambiada.', 'ok'); } catch (e) { msg(e.message, 'err'); } };
+}
+async function alCambiarSesion() { SECCIONES = seccionesActivas(); reconstruirNodos(); pintarQuien(); pintarEstado(); refrescarTodo(); }
+function pintarQuien() {
+  const q = $('#quien'), u = modoSrv() && Nube.activa() ? Nube.usuario() : null;
+  q.hidden = !u; if (u) { q.textContent = (u.rol === 'admin' ? '★ Jefe · ' : '') + (u.nombre || u.usuario); q.onclick = () => ir('conexion'); }
+}
+
+/* --- personal (solo jefe) --- */
+function vPersonal() { return '<div id="pers-cont"><div class="vacio"><p>Cargando el personal…</p></div></div>'; }
+async function bPersonal() {
+  const c = $('#pers-cont'); if (!c) return;
+  let lista; try { lista = demo ? demoPersonal() : await Nube.agentes(); } catch (e) { c.innerHTML = `<div class="aviso err">${esc(e.message)}</div>`; return; }
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const filas = lista.map((p) => { const mias = FICHAS.filter((f) => f.uidAgente === p.id), ult = mias[0];
+    return `<tr data-ag="${esc(p.id)}"><td><div class="nom">${esc(p.nombre || p.usuario)}</div><small style="color:var(--t3)">${esc(p.usuario)}</small></td><td><span class="tag ${p.rol === 'admin' ? 'viejo' : 'nuevo'}">${p.rol === 'admin' ? 'Jefe' : 'Agente'}</span></td><td><span class="tag ${p.activo ? 'ok' : 'mal'}">${p.activo ? 'Activo' : 'Desactivado'}</span></td><td>${mias.length}</td><td>${mias.filter((f) => f.fecha >= hoy).length}</td><td>${ult ? esc(fRel(ult.fecha)) : '—'}</td>
+     <td style="white-space:nowrap"><button class="btn chico" data-ver="${esc(p.id)}">Ver lecturas</button> <button class="btn chico" data-act="${esc(p.id)}">${p.activo ? 'Desactivar' : 'Activar'}</button> <button class="btn chico" data-nom="${esc(p.id)}">Nombre</button></td></tr>`; }).join('');
+  c.innerHTML = `<table><thead><tr><th style="cursor:default">Persona</th><th style="cursor:default">Rol</th><th style="cursor:default">Estado</th><th style="cursor:default">Lecturas</th><th style="cursor:default">Hoy</th><th style="cursor:default">Última</th><th style="cursor:default"></th></tr></thead><tbody>${filas}</tbody></table>
+   <div class="caja" style="margin-top:18px"><h3>Cómo agregar a una persona nueva</h3><ol class="pasos"><li>En Supabase: <b>Authentication → Users → Add user → Create new user</b>.</li><li>En “Email” escribí <b>usuario@registro.interno</b> (por ejemplo <b>perez@registro.interno</b>), poné una contraseña y dejá marcado <b>Auto Confirm User</b>.</li><li>Pasale a la persona su <b>usuario</b> (perez) y su contraseña. Aparece acá sola y puede cambiar su contraseña desde la app.</li></ol></div>`;
+  c.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => { filtro.agente = b.dataset.ver; ir('registros'); });
+  c.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => { const p = lista.find((x) => x.id === b.dataset.act); if (p.id === (Nube.usuario() || {}).uid && p.activo) return toast('No podés desactivarte a vos mismo'); if (!confirm(`${p.activo ? 'Desactivar' : 'Activar'} a ${p.nombre || p.usuario}?${p.activo ? '\n\nNo va a poder ingresar ni subir lecturas.' : ''}`)) return; try { if (!demo) await Nube.editarAgente(p.id, { activo: !p.activo }); else p.activo = !p.activo; toast('Listo'); bPersonal(); } catch (e) { toast(e.message); } });
+  c.querySelectorAll('[data-nom]').forEach((b) => b.onclick = async () => { const p = lista.find((x) => x.id === b.dataset.nom); const n = prompt('Nombre completo de la persona:', p.nombre || p.usuario); if (n == null) return; try { if (!demo) await Nube.editarAgente(p.id, { nombre: n.trim().slice(0, 60) }); toast('Listo'); await cargar(); bPersonal(); } catch (e) { toast(e.message); } });
+}
+function demoPersonal() { const m = new Map(); FICHAS.forEach((f) => { if (f.uidAgente && !m.has(f.uidAgente)) m.set(f.uidAgente, { id: f.uidAgente, usuario: f.agenteUsuario || f.agente.toLowerCase(), nombre: f.agente, rol: 'agente', activo: true }); }); return [...m.values()]; }
+
 function vConexion() {
+  if (modoSrv()) return vConexionSrv();
   const c = Nube.config(), act = Nube.activa();
   return `<div class="dos"><div class="caja"><h3>${act ? 'Vinculada con el celular' : 'Vincular con el celular'}</h3>
    ${act ? `<div class="aviso ok">Conectada al repositorio <b>${esc(c.repo)}</b> como “${esc(c.aparato)}”.${errorCarga ? '<br><span style="color:#ffb0b0">Último error: ' + esc(errorCarga) + '</span>' : ''}</div>` : '<div class="aviso err">Sin vincular: todavía no se ve nada del celular.</div>'}
@@ -543,6 +614,7 @@ function vConexion() {
    <div class="caja"><h3>Cómo se vincula</h3><ol class="pasos"><li>En GitHub, creá un repositorio <b>privado</b> (ej. <b>escaner-dni-datos</b>).</li><li>Creá un token con permiso <b>Contents: lectura y escritura</b> solo para ese repositorio.</li><li>Pegá el repositorio y el token acá <b>y también</b> en el botón ☁ Nube de la app del celular.</li><li>Listo: lo que escaneás en el celular aparece acá solo.</li></ol></div></div></div>`;
 }
 function bConexion() {
+  if (modoSrv()) return bConexionSrv();
   const sel = $('#c-auto'); sel.value = String(autoSeg()); sel.onchange = () => { try { localStorage.setItem(AUTO_K, sel.value); } catch (e) { /* nada */ } programarAuto(); toast('Listo'); };
   const msg = (t, tipo) => { $('#c-msg').innerHTML = `<div class="aviso ${tipo}" style="margin-top:12px">${esc(t)}</div>`; };
   $('#c-ok').onclick = async () => {
@@ -560,7 +632,7 @@ function abrirFicha(id) { const f = fichaPorId(id); if (!f) return; abierto = f.
 function cerrarFicha() { abierto = null; $('#cajon').classList.remove('abierto'); $('#velo').classList.remove('on'); }
 function camposFicha(f) {
   const d = f.d; const estadoV = f.venc ? (f.vencido ? `${fAR(d.fechaVencimiento)} · VENCIDO` : f.pronto ? `${fAR(d.fechaVencimiento)} · vence en ${f.dias} días` : `${fAR(d.fechaVencimiento)} · vigente`) : '';
-  return [['DNI', f.dni], ['CUIL', d.cuil], ['Apellido', d.apellido], ['Nombre', d.nombre], ['Sexo', d.sexo], ['Nacimiento', d.fechaNacimiento ? fAR(d.fechaNacimiento) + (f.edad != null ? ` (${f.edad} años)` : '') : ''], ['Nacionalidad', d.nacionalidad], ['Lugar de nacimiento', d.lugarNacimiento], ['Domicilio', d.domicilio, 1], ['Trámite', d.tramite], ['Ejemplar', d.ejemplar], ['Emisión', fAR(d.fechaEmision)], ['Vencimiento', estadoV], ['Tipo de DNI', f.tipo === 'nuevo' ? 'Nuevo' : 'Viejo'], ['Registrado', fHora(f.fecha) + (f.aparato ? ' · ' + f.aparato : ''), 1]].filter((c) => c[1]);
+  return [['DNI', f.dni], ['CUIL', d.cuil], ['Apellido', d.apellido], ['Nombre', d.nombre], ['Sexo', d.sexo], ['Nacimiento', d.fechaNacimiento ? fAR(d.fechaNacimiento) + (f.edad != null ? ` (${f.edad} años)` : '') : ''], ['Nacionalidad', d.nacionalidad], ['Lugar de nacimiento', d.lugarNacimiento], ['Domicilio', d.domicilio, 1], ['Trámite', d.tramite], ['Ejemplar', d.ejemplar], ['Emisión', fAR(d.fechaEmision)], ['Vencimiento', estadoV], ['Tipo de DNI', f.tipo === 'nuevo' ? 'Nuevo' : 'Viejo'], ...((modoSrv() || demo) && f.agente ? [['Escaneado por', f.agente, 1]] : []), ['Registrado', fHora(f.fecha) + (f.aparato ? ' · ' + f.aparato : ''), 1]].filter((c) => c[1]);
 }
 function pintarFicha(f, soloDatos) {
   const mk = marcas()[f.id] || {};
@@ -599,7 +671,7 @@ $('#paleta').addEventListener('mousedown', (e) => { if (e.target.id === 'paleta'
 
 /* ====================== arranque ====================== */
 function reloj() { const d = new Date(); $('#reloj').innerHTML = `<b>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b>${d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}`; }
-construirNodos(); posicionar(); reloj(); setInterval(reloj, 15000);
+SECCIONES = seccionesActivas(); construirNodos(); posicionar(); reloj(); setInterval(reloj, 15000);
 window.addEventListener('resize', posicionar);
 $('#marca').onclick = () => ir('inicio'); $('#b-inicio').onclick = () => ir('inicio'); $('#hub').onclick = () => ir('resumen'); $('#buscar-g').onclick = abrirPaleta; $('#estado').onclick = () => (Nube.activa() || demo) ? cargar(true) : ir('conexion');
 $('#velo').onclick = cerrarFicha; $('#lupa').onclick = () => $('#lupa').classList.remove('on');
@@ -610,8 +682,11 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Nube.activa() && !demo && autoSeg() > 0) cargar(); });
 if (/[?&]demo\b/.test(location.search)) demo = true;
 const hash = location.hash.slice(1);
-cargar().then(() => { programarAuto(); });
-if (SECCIONES.some((s) => s.id === hash)) ir(hash);
+window.addEventListener('srv-sesion', () => { pintarQuien(); });
+pintarQuien();
+cargar().then(() => { programarAuto(); if (modoSrv() && Nube.activa() && !demo) Nube.probar().then(alCambiarSesion).catch(() => { }); });
+if (modoSrv() && !Nube.activa() && !demo) ir('conexion');
+else if (SECCIONES.some((s) => s.id === hash)) ir(hash);
 </script>
 </body>
 </html>

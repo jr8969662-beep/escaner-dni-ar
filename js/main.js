@@ -671,14 +671,14 @@
   let modoHistorial = 'local';
   const nubeEstado = document.getElementById('nube-estado');
   function estadoNube(texto, error) { if (!nubeEstado) return; nubeEstado.textContent = texto || ''; nubeEstado.hidden = !texto; nubeEstado.classList.toggle('error', !!error); }
-  function marcarBotonNube() { const b = document.getElementById('btn-nube'); if (b) { const a = typeof Nube !== 'undefined' && Nube.activa(); b.classList.toggle('activa', a); b.textContent = a ? '☁ Conectado' : '☁ Nube'; } }
+  function marcarBotonNube() { const b = document.getElementById('btn-nube'); if (b) { const a = typeof Nube !== 'undefined' && Nube.activa(); b.classList.toggle('activa', a); b.textContent = Nube.modoServidor ? (a ? '👤 ' + (((Nube.usuario() || {}).nombre) || 'Mi cuenta').split(' ')[0].slice(0, 12) : '👤 Ingresar') : (a ? '☁ Conectado' : '☁ Nube'); } }
   function subirANube(avisar) {
     if (typeof Nube === 'undefined' || !Nube.activa() || !Nube.pendientes().length) return Promise.resolve(0);
     return Nube.procesar(
       (id) => leerHistorial().find((x) => x.id === id) || null,
       (id) => (typeof HistorialFotos !== 'undefined' ? HistorialFotos.obtener(id) : null),
       (hechos, err) => {
-        if (err) { if (avisar && !err.sinRed) mostrarToast('No se pudo subir a la nube: ' + err.message, 'error'); }
+        if (err) { if (err.sesionVencida) { Nube.cerrarSesion(); marcarBotonNube(); abrirIngreso(true); } else if (avisar && !err.sinRed) mostrarToast('No se pudo subir a la nube: ' + err.message, 'error'); }
         else if (hechos && avisar) mostrarToast('☁ Subido: ya se ve en la PC', 'success');
         if (modoHistorial === 'nube' && modalHistorial && !modalHistorial.hidden) renderNube();
       });
@@ -700,7 +700,7 @@
         <div class="hist-nombre">${esc(d.nombreCompleto || 'Sin nombre')}</div>
         <div class="hist-dni">DNI ${esc(d.dni || d.numero || '—')}${d.sexo ? ' · ' + esc(d.sexo) : ''}</div>
         ${fila('Nacimiento', nac)}${fila('Domicilio', d.domicilio)}${fila('CUIL', d.cuil)}${fila('Vencimiento', venc)}
-        <div class="hist-fecha">Registrado: ${esc(fecha)}<span class="hist-aparato">${esc(it.aparato || '')}</span></div>
+        <div class="hist-fecha">Registrado: ${esc(fecha)}<span class="hist-aparato">${esc(it.aparato || '')}</span>${it.agente && Nube.esAdmin && Nube.esAdmin() ? `<span class="hist-agente">${esc(it.agente)}</span>` : ''}</div>
         <div class="hist-acciones">
           <button type="button" class="historial-btn" data-accion="ver" data-id="${id}">Abrir ficha</button>
           <button type="button" class="historial-btn delete" data-accion="borrar" data-id="${id}" aria-label="Borrar de la nube">🗑</button>
@@ -775,6 +775,8 @@
   function msgNube(t, error) { if (!nubeMsg) return; nubeMsg.textContent = t || ''; nubeMsg.hidden = !t; nubeMsg.classList.toggle('error', !!error); }
   function abrirNube() {
     if (!modalNube || typeof Nube === 'undefined') return;
+    if (Nube.modoServidor) { abrirIngreso(); return; }
+    document.getElementById('nube-srv').hidden = true; document.getElementById('nube-gh').hidden = false; document.getElementById('nube-ayuda-gh').hidden = false;
     const c = Nube.config() || {};
     document.getElementById('nube-repo').value = c.repo || '';
     document.getElementById('nube-token').value = c.token ? '••••••••••••' : '';
@@ -787,6 +789,7 @@
   const btnCerrarNube = document.getElementById('btn-cerrar-nube'); if (btnCerrarNube) btnCerrarNube.addEventListener('click', () => { modalNube.hidden = true; });
   const btnConectar = document.getElementById('btn-nube-conectar');
   if (btnConectar) btnConectar.addEventListener('click', async () => {
+    if (Nube.modoServidor) { await ingresarServidor(btnConectar); return; }
     const anterior = Nube.config();
     let token = document.getElementById('nube-token').value.trim();
     if (/^•+$/.test(token) && anterior) token = anterior.token;
@@ -809,11 +812,55 @@
   });
   const btnDesconectar = document.getElementById('btn-nube-desconectar');
   if (btnDesconectar) btnDesconectar.addEventListener('click', () => {
+    if (Nube.modoServidor) { salirServidor(); return; }
     Nube.desconectar(); marcarBotonNube(); actualizarContadorHistorial();
     btnDesconectar.hidden = true; document.getElementById('nube-token').value = '';
     msgNube('Este aparato ya no está conectado. Lo que está en GitHub no se borró.');
     if (modoHistorial === 'nube') renderNube();
   });
+
+  // ---- v59: ingreso con usuario y contraseña (servidor) ----
+  function abrirIngreso(obligatorio) {
+    const u = Nube.activa() ? Nube.usuario() : null;
+    document.getElementById('nube-srv').hidden = false; document.getElementById('nube-gh').hidden = true; document.getElementById('nube-ayuda-gh').hidden = true;
+    modalNube.querySelector('h2').textContent = u ? '👤 Mi cuenta' : '👤 Ingresar';
+    document.querySelectorAll('.srv-ing').forEach((l) => { l.hidden = !!u; });
+    document.querySelector('.srv-sesion').hidden = !u;
+    document.getElementById('srv-explica').textContent = u ? `Ingresaste como ${u.nombre || u.usuario}${u.rol === 'admin' ? ' (jefe: ves las lecturas de todo el personal)' : ''}. Cada lectura queda guardada a tu nombre.` : 'Ingresá con tu usuario y contraseña. Cada lectura queda guardada a tu nombre.';
+    btnConectar.textContent = 'Ingresar'; btnConectar.hidden = !!u;
+    const d = document.getElementById('btn-nube-desconectar'); d.textContent = 'Cerrar sesión'; d.hidden = !u;
+    document.getElementById('btn-cerrar-nube').hidden = !!obligatorio && !u;
+    msgNube(''); modalNube.hidden = false;
+    if (!u) setTimeout(() => { const i = document.getElementById('srv-usuario'); if (i) i.focus(); }, 80);
+  }
+  async function ingresarServidor(btn) {
+    btn.disabled = true; msgNube('Ingresando…');
+    try {
+      const s = await Nube.login(document.getElementById('srv-usuario').value, document.getElementById('srv-clave').value);
+      document.getElementById('srv-clave').value = '';
+      mostrarToast('Hola, ' + (s.nombre || s.usuario), 'success');
+      modalNube.hidden = true; marcarBotonNube(); actualizarContadorHistorial();
+      if (modoHistorial === 'nube') renderNube();
+    } catch (e) { msgNube(e.message, true); } finally { btn.disabled = false; }
+  }
+  function salirServidor() {
+    if (Nube.pendientes().length && !confirm('Hay lecturas de este celular que todavía no se subieron (falta internet). Si cerrás sesión ahora se pierden de la nube. ¿Cerrar igual?')) return;
+    Nube.cerrarSesion(); marcarBotonNube(); actualizarContadorHistorial();
+    if (modoHistorial === 'nube') renderNube();
+    abrirIngreso(true);
+  }
+  const btnCambiar = document.getElementById('btn-srv-cambiar');
+  if (btnCambiar) btnCambiar.addEventListener('click', async () => {
+    try { await Nube.cambiarClave(document.getElementById('srv-nueva').value); document.getElementById('srv-nueva').value = ''; msgNube('✓ Contraseña cambiada.'); }
+    catch (e) { msgNube(e.message, true); }
+  });
+  ['srv-usuario', 'srv-clave'].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') btnConectar.click(); }); });
+  // si la sesión venció (o nunca se ingresó), se pide ingresar: así cada lectura queda a nombre de alguien
+  window.addEventListener('srv-sesion', () => { marcarBotonNube(); });
+  if (typeof Nube !== 'undefined' && Nube.modoServidor) {
+    if (!Nube.activa()) setTimeout(() => abrirIngreso(true), 600);
+    else Nube.probar().then(() => marcarBotonNube()).catch((e) => { if (e.sesionVencida) { Nube.cerrarSesion(); abrirIngreso(true); } });
+  }
   marcarBotonNube();
 
   async function procesarImagen(file) {

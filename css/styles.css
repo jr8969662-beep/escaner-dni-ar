@@ -401,3 +401,10 @@ html, body { overflow-x: hidden; }
 
 /* v56: solo DNI argentino: el selector de países no se muestra (el código queda en el repositorio) */
 #country-selector { display: none !important; }
+
+/* v59: ingreso con usuario y contraseña (servidor) */
+#nube-srv, #nube-gh { display: grid; gap: 14px; }
+#nube-srv[hidden], #nube-gh[hidden], #nube-ayuda-gh[hidden], .srv-sesion[hidden] { display: none; }
+.srv-sesion { display: grid; gap: 10px; }
+.srv-sesion label { display: grid; gap: 6px; font-weight: 700; font-size: 16px; margin-top: 8px; }
+.hist-agente { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: rgba(201,162,39,.16); color: var(--accent, #c9a227); font-size: 13px; font-weight: 700; }

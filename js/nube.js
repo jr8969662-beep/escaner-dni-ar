@@ -10,7 +10,7 @@
  * Si no hay internet, la lectura queda en "pendientes" y se sube sola cuando vuelve la conexión.
  */
 'use strict';
-const Nube = (() => {
+var Nube = (() => {
   const K_CONF = 'nube_github', K_PEND = 'nube_pendientes', K_CACHE = 'nube_cache';
   const API = 'https://api.github.com';
   const leer = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
