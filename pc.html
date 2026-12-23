@@ -234,7 +234,7 @@ textarea.nota{width:100%;min-height:78px;resize:vertical;margin-top:6px}
   <div class="sat" id="sat-hoy"><h6>Últimos 7 días</h6><div class="g"></div></div>
   <div class="sat" id="sat-atajo"><h6>Atajos</h6><kbd>Ctrl</kbd> + <kbd>K</kbd> busca a cualquiera.<br><kbd>Esc</kbd> cierra la ficha.<br>Tocá cualquier burbuja para entrar.</div>
   <section id="panel" aria-live="polite">
-    <div id="p-cab"><div><h1 id="p-tit"></h1><p id="p-sub"></p></div><div id="p-acc"></div><span class="linea"></span></div>
+    <div id="p-cab"><button class="btn" id="b-inicio" type="button" title="Volver a la pantalla principal (Esc)"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Inicio</button><div><h1 id="p-tit"></h1><p id="p-sub"></p></div><div id="p-acc"></div><span class="linea"></span></div>
     <div id="p-cuerpo"></div>
   </section>
 </main>
@@ -592,7 +592,7 @@ $('#paleta').addEventListener('mousedown', (e) => { if (e.target.id === 'paleta'
 function reloj() { const d = new Date(); $('#reloj').innerHTML = `<b>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b>${d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}`; }
 construirNodos(); posicionar(); reloj(); setInterval(reloj, 15000);
 window.addEventListener('resize', posicionar);
-$('#marca').onclick = () => ir('inicio'); $('#hub').onclick = () => ir('resumen'); $('#buscar-g').onclick = abrirPaleta; $('#estado').onclick = () => (Nube.activa() || demo) ? cargar(true) : ir('conexion');
+$('#marca').onclick = () => ir('inicio'); $('#b-inicio').onclick = () => ir('inicio'); $('#hub').onclick = () => ir('resumen'); $('#buscar-g').onclick = abrirPaleta; $('#estado').onclick = () => (Nube.activa() || demo) ? cargar(true) : ir('conexion');
 $('#velo').onclick = cerrarFicha; $('#lupa').onclick = () => $('#lupa').classList.remove('on');
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abrirPaleta(); }
