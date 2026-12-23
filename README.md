@@ -1,3 +1,13 @@
+# Accesos rápidos
+
+| | Dirección |
+|---|---|
+| 📱 **Escáner (celular)** | https://jr8969662-beep.github.io/escaner-dni-ar/ |
+| 🖥️ **Panel (PC)** | https://jr8969662-beep.github.io/escaner-dni-ar/pc.html |
+| 🖥️ Panel con datos de ejemplo | https://jr8969662-beep.github.io/escaner-dni-ar/pc.html?demo |
+
+---
+
 # 🇦🇷 Escáner de Documentos Sudamericanos
 
 Escáner de documentos de identidad que funciona **100% en el navegador**.
