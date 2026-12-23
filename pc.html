@@ -61,20 +61,29 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 
 .nodo{position:absolute;border-radius:50%;transform:translate(-50%,-50%);transition:left .8s cubic-bezier(.2,.85,.25,1),top .8s cubic-bezier(.2,.85,.25,1),width .6s,height .6s;z-index:5;display:grid;place-items:center}
 .nodo .flota{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;position:relative;
-  background:linear-gradient(145deg,#1d3459,#0f1d38);border:1px solid #36518a;box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);
-  animation:flota 7s ease-in-out infinite;transition:border-color .2s,box-shadow .2s,background .2s,transform .2s}
-.nodo:nth-child(odd) .flota{animation-duration:8.5s;animation-direction:reverse}
-@keyframes flota{50%{transform:translateY(-9px) rotate(2deg)}}
-.nodo:hover .flota{border-color:var(--gold);box-shadow:0 0 0 6px var(--goldsoft),0 14px 34px rgba(0,0,0,.5);transform:scale(1.08);animation-play-state:paused}
-.nodo svg{width:40%;height:40%;color:var(--gold2);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.nodo .et{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13.5px;font-weight:600;letter-spacing:.03em;color:var(--text);text-shadow:0 2px 10px #000;pointer-events:none;transition:opacity .3s}
-.nodo .bd{position:absolute;top:-4px;right:-4px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--gold);color:#1a1400;font:700 12.5px/26px var(--sans);text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.5)}
-.nodo .bd.rojo{background:var(--err);color:#fff}.nodo .bd:empty{display:none}
-.modo-arco .nodo .et{opacity:0;top:50%;left:calc(100% + 14px);transform:translateY(-50%);background:#0b1730;border:1px solid var(--line);padding:5px 12px;border-radius:8px}
+  background:radial-gradient(circle at 32% 24%,rgba(120,160,230,.30),transparent 46%),linear-gradient(155deg,#1b3157,#0c1932 78%);
+  border:1px solid rgba(120,160,230,.28);box-shadow:0 16px 36px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.07) inset,0 -10px 18px rgba(0,0,0,.25) inset;
+  animation:flota 8s ease-in-out infinite;transition:border-color .25s,box-shadow .25s,background .25s,transform .25s}
+.nodo:nth-child(odd) .flota{animation-duration:9.5s;animation-direction:reverse}
+@keyframes flota{50%{transform:translateY(-7px)}}
+.nodo .flota::before{content:"";position:absolute;inset:-6px;border-radius:50%;padding:1.5px;pointer-events:none;opacity:.5;transition:opacity .25s;
+  background:conic-gradient(from 200deg,rgba(230,198,90,.95),rgba(230,198,90,0) 34%,rgba(90,150,255,.55) 68%,rgba(230,198,90,.95));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.nodo .flota::after{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid rgba(255,255,255,.06);pointer-events:none}
+.nodo:hover .flota{border-color:rgba(230,198,90,.7);box-shadow:0 0 0 7px rgba(201,162,39,.10),0 0 34px rgba(201,162,39,.28),0 18px 40px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.1) inset;transform:scale(1.07);animation-play-state:paused}
+.nodo:hover .flota::before{opacity:1;animation:gira 5s linear infinite}
+.nodo svg{width:38%;height:38%;color:var(--gold2);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px rgba(201,162,39,.35))}
+.nodo .et{position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#dbe6f8;
+  padding:5px 13px;border-radius:999px;background:rgba(9,18,36,.72);border:1px solid rgba(120,160,230,.22);backdrop-filter:blur(6px);pointer-events:none;transition:opacity .3s,color .2s,border-color .2s}
+.nodo:hover .et{color:var(--gold2);border-color:rgba(230,198,90,.5)}
+.nodo .bd{position:absolute;top:-2px;right:-2px;min-width:25px;height:25px;padding:0 7px;border-radius:13px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1400;font:700 12px/25px var(--sans);text-align:center;border:2px solid var(--bg);box-shadow:0 4px 12px rgba(0,0,0,.5);z-index:2}
+.nodo .bd.rojo{background:linear-gradient(180deg,#ff7b7b,var(--err));color:#fff}.nodo .bd:empty{display:none}
+.modo-arco .nodo .et{opacity:0;top:50%;left:calc(100% + 16px);transform:translateY(-50%)}
 .modo-arco .nodo:hover .et{opacity:1}
-.modo-arco .nodo .bd{min-width:20px;height:20px;line-height:20px;font-size:11px;top:-6px;right:-6px;padding:0 5px}
-.nodo.activo .flota{background:linear-gradient(145deg,#c9a227,#8a6f12);border-color:#f0d57a;box-shadow:0 0 0 6px var(--goldsoft),0 14px 34px rgba(0,0,0,.5)}
-.nodo.activo svg{color:#161000}
+.modo-arco .nodo .bd{min-width:20px;height:20px;line-height:16px;font-size:10.5px;top:-5px;right:-5px;padding:0 5px}
+.nodo.activo .flota{background:radial-gradient(circle at 32% 24%,rgba(255,236,160,.55),transparent 50%),linear-gradient(155deg,#d4af37,#8a6f12);border-color:#f3dc8a;box-shadow:0 0 0 7px rgba(201,162,39,.14),0 0 30px rgba(201,162,39,.35),0 16px 36px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.35) inset}
+.nodo.activo .flota::before{opacity:.0}
+.nodo.activo svg{color:#161000;filter:none}
 
 /* satélites flotantes en la pantalla de inicio */
 .sat{position:absolute;z-index:3;padding:14px 18px;border-radius:20px 6px 20px 6px;background:rgba(16,28,51,.78);border:1px solid var(--line);backdrop-filter:blur(10px);box-shadow:0 18px 50px rgba(0,0,0,.45);transition:opacity .5s,transform .6s}
