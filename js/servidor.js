@@ -65,7 +65,12 @@
     let r;
     try { r = await fetch(BASE + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: C.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: u + DOMINIO, password: clave }) }); }
     catch (e) { throw new Error('Sin conexión: para ingresar la primera vez hace falta internet.'); }
-    if (r.status === 400 || r.status === 401) throw new Error('Usuario o contraseña incorrectos.');
+    if (r.status === 400 || r.status === 401) {
+      let m = ''; try { const j = await r.json(); m = String(j.error_description || j.msg || j.message || j.error_code || '').toLowerCase(); } catch (e) {}
+      if (m.indexOf('not confirmed') >= 0 || m.indexOf('email_not_confirmed') >= 0) throw new Error('Este usuario no está confirmado. En Supabase hay que crearlo con "Auto Confirm User" tildado.');
+      if (m.indexOf('api key') >= 0 || m.indexOf('apikey') >= 0 || m.indexOf('jwt') >= 0) throw new Error('La clave del servidor está mal cargada (error de clave). Avisale al jefe.');
+      throw new Error('Usuario o contraseña incorrectos.' + (m ? ' (' + m.slice(0, 60) + ')' : ''));
+    }
     if (!r.ok) throw new Error('No se pudo ingresar (error ' + r.status + ').');
     const j = await r.json();
     const s = { access: j.access_token, refresh: j.refresh_token, expira: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, usuario: u, nombre: u, rol: 'agente' };
