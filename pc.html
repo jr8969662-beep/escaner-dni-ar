@@ -26,8 +26,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#243a63;border-radius:6px}::-webkit-scrollbar-track{background:transparent}
 
 /* ---------- fondo con imagen ---------- */
-#fondo-img{position:fixed;inset:0;z-index:0;pointer-events:none;background:url(img/fondo-policia.jpg) 50% 52%/auto 118% no-repeat;opacity:.38;
-  -webkit-mask-image:radial-gradient(ellipse 60% 62% at 50% 50%,#000 38%,rgba(0,0,0,.55) 62%,transparent 92%);mask-image:radial-gradient(ellipse 60% 62% at 50% 50%,#000 38%,rgba(0,0,0,.55) 62%,transparent 92%)}
+#fondo-img{position:fixed;left:50%;top:52%;height:118vh;aspect-ratio:894/1100;transform:translate(-50%,-50%);z-index:0;pointer-events:none;background:url(img/fondo-policia.jpg) center/100% 100% no-repeat;opacity:.95;filter:brightness(1.55) saturate(1.35) contrast(1.08);
+  -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,rgba(0,0,0,.6) 80%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,rgba(0,0,0,.6) 80%,transparent 100%)}
 #top,#escenario{z-index:1}
 /* ---------- barra superior ---------- */
 #top{position:fixed;inset:0 0 auto 0;height:62px;display:flex;align-items:center;gap:16px;padding:0 22px;z-index:30!important;
