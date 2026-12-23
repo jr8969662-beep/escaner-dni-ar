@@ -25,8 +25,12 @@ input,select,textarea{font:inherit;color:var(--text);background:#0a1427;border:1
 input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldsoft)}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#243a63;border-radius:6px}::-webkit-scrollbar-track{background:transparent}
 
+/* ---------- fondo con imagen ---------- */
+#fondo-img{position:fixed;inset:0;z-index:0;pointer-events:none;background:url(img/fondo-policia.jpg) 50% 52%/auto 118% no-repeat;opacity:.38;
+  -webkit-mask-image:radial-gradient(ellipse 60% 62% at 50% 50%,#000 38%,rgba(0,0,0,.55) 62%,transparent 92%);mask-image:radial-gradient(ellipse 60% 62% at 50% 50%,#000 38%,rgba(0,0,0,.55) 62%,transparent 92%)}
+#top,#escenario{z-index:1}
 /* ---------- barra superior ---------- */
-#top{position:fixed;inset:0 0 auto 0;height:62px;display:flex;align-items:center;gap:16px;padding:0 22px;z-index:30;
+#top{position:fixed;inset:0 0 auto 0;height:62px;display:flex;align-items:center;gap:16px;padding:0 22px;z-index:30!important;
   background:linear-gradient(180deg,rgba(7,13,26,.92),rgba(7,13,26,.55));backdrop-filter:blur(8px)}
 .marca{display:flex;align-items:center;gap:11px;cursor:pointer}
 .marca svg{width:34px;height:34px}
@@ -226,6 +230,7 @@ textarea.nota{width:100%;min-height:78px;resize:vertical;margin-top:6px}
 </style>
 </head>
 <body>
+<div id="fondo-img" aria-hidden="true"></div>
 <header id="top">
   <div class="marca" id="marca" title="Volver al inicio">
     <svg viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#0a1220" stroke="#c9a227" stroke-width="3"/><rect x="20" y="27" width="60" height="46" rx="7" fill="none" stroke="#c9a227" stroke-width="5"/><circle cx="36" cy="46" r="7" fill="#c9a227"/><path d="M50 40h25M50 52h25M26 64h48" stroke="#c9a227" stroke-width="4" stroke-linecap="round"/></svg>
